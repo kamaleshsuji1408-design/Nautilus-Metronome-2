@@ -100,7 +100,8 @@ const player = {
   radius: 20,
   facing: 1, // 1 = right, -1 = left
   swimCycle: 0,
-  onGround: false
+  onGround: false,
+  invulnTimer: 0
 };
 const keys = {};
 
@@ -728,18 +729,24 @@ function updatePlayer(dt) {
     player.vy += coreHit.ny * 60;
   }
 
-  // Circle-vs-circle collision with Level 2+ obstacles
-  for (const o of obstacles) {
-    const hit = resolveCircleCircle(player.x, player.y, player.radius, o.x, o.y, o.r);
-    if (hit) {
-      player.x += hit.nx * hit.overlap;
-      player.y += hit.ny * hit.overlap;
-      player.vx = hit.nx * 220;
-      player.vy = hit.ny * 220;
-      energy = Math.max(0, energy - 15);
-      addFeedback("SPIKE! -15%", "#ff6b81");
-      playTone(140, 0.14, "sawtooth", 0.06);
-      updateHUD();
+  // Circle-vs-circle collision with Level 2+ obstacles (with fair invulnerability frames)
+  if (player.invulnTimer > 0) {
+    player.invulnTimer -= dt;
+  } else {
+    for (const o of obstacles) {
+      const hit = resolveCircleCircle(player.x, player.y, player.radius, o.x, o.y, o.r);
+      if (hit) {
+        player.x += hit.nx * hit.overlap;
+        player.y += hit.ny * hit.overlap;
+        player.vx = hit.nx * 220;
+        player.vy = hit.ny * 220;
+        player.invulnTimer = 1.2;
+        energy = Math.max(0, energy - 15);
+        addFeedback("SPIKE! -15%", "#ff6b81");
+        playTone(140, 0.14, "sawtooth", 0.06);
+        updateHUD();
+        break;
+      }
     }
   }
 
@@ -827,6 +834,9 @@ function drawPlayer(timeSec) {
   const kick = Math.sin(player.swimCycle) * 7;
 
   ctx.save();
+  if (player.invulnTimer > 0 && Math.floor(timeSec * 12) % 2 === 0) {
+    ctx.globalAlpha = 0.45;
+  }
   ctx.translate(player.x, player.y + bob);
   ctx.scale(player.facing, 1);
   ctx.rotate(tilt);
