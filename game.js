@@ -9,6 +9,7 @@ const ctx = canvas.getContext("2d");
 // UI Elements
 const startScreen = document.getElementById("startScreen");
 const gameOverScreen = document.getElementById("gameOverScreen");
+const levelCompleteScreen = document.getElementById("levelCompleteScreen");
 const hud = document.getElementById("hud");
 const startBtn = document.getElementById("startBtn");
 const restartBtn = document.getElementById("restartBtn");
@@ -31,6 +32,10 @@ const timeValueEl = document.getElementById("timeValue");
 const objectiveValueEl = document.getElementById("objectiveValue");
 const finalScoreEl = document.getElementById("finalScore");
 const bestComboEl = document.getElementById("bestCombo");
+const completeScoreEl = document.getElementById("completeScore");
+const completeTimeEl = document.getElementById("completeTime");
+const nextLevelBtn = document.getElementById("nextLevelBtn");
+const menuFromCompleteBtn = document.getElementById("menuFromCompleteBtn");
 
 // Game State
 let gameState = "MENU"; // "MENU" | "PLAYING" | "GAMEOVER"
@@ -451,11 +456,23 @@ function startGame() {
   updateHUD();
   startScreen.classList.add("hidden");
   gameOverScreen.classList.add("hidden");
+  levelCompleteScreen.classList.add("hidden");
   hud.classList.remove("hidden");
 
   gameState = "PLAYING";
   spawnRing();
   playTone(440, 0.12, "sine", 0.06);
+}
+
+function completeLevel() {
+  gameState = "LEVEL_COMPLETE";
+  hud.classList.add("hidden");
+  completeScoreEl.textContent = score;
+  completeTimeEl.textContent = `${Math.ceil(timeLeft)}s`;
+  levelCompleteScreen.classList.remove("hidden");
+  playTone(523, 0.12, "sine", 0.08);
+  setTimeout(() => playTone(659, 0.14, "sine", 0.08), 110);
+  setTimeout(() => playTone(784, 0.22, "sine", 0.09), 220);
 }
 
 function endGame() {
@@ -542,10 +559,9 @@ function handleBeatInput() {
     timeLeft += isPerfect ? 2 : 1;
     objectiveProgress += 1;
     if (objectiveProgress >= objectiveGoal) {
-      objectiveProgress = 0;
-      objectiveGoal += 2;
-      timeLeft += 15;
-      addFeedback("OBJECTIVE COMPLETE! +15s", "#00d2d3");
+      updateHUD();
+      completeLevel();
+      return;
     }
     corePulse = 1;
 
@@ -1020,6 +1036,19 @@ function loop(timestamp) {
 // Start & Restart Buttons
 startBtn.addEventListener("click", startGame);
 restartBtn.addEventListener("click", startGame);
+
+nextLevelBtn.addEventListener("click", () => {
+  const bpms = [84, 96, 112, 128];
+  const currentIdx = bpms.indexOf(selectedBpm);
+  selectedBpm = bpms[Math.min(bpms.length - 1, currentIdx + 1)];
+  startGame();
+});
+
+menuFromCompleteBtn.addEventListener("click", () => {
+  levelCompleteScreen.classList.add("hidden");
+  startScreen.classList.remove("hidden");
+  gameState = "MENU";
+});
 
 // Menu Navigation & Sound Toggle
 instructionsBtn.addEventListener("click", () => {
