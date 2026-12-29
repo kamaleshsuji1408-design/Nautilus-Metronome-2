@@ -26,6 +26,9 @@ const levelBtns = document.querySelectorAll(".level-btn");
 const scoreValueEl = document.getElementById("scoreValue");
 const comboValueEl = document.getElementById("comboValue");
 const livesValueEl = document.getElementById("livesValue");
+const energyValueEl = document.getElementById("energyValue");
+const timeValueEl = document.getElementById("timeValue");
+const objectiveValueEl = document.getElementById("objectiveValue");
 const finalScoreEl = document.getElementById("finalScore");
 const bestComboEl = document.getElementById("bestCombo");
 
@@ -40,6 +43,10 @@ let score = 0;
 let combo = 0;
 let bestCombo = 0;
 let lives = 3;
+let energy = 100;
+let timeLeft = 60;
+let objectiveProgress = 0;
+let objectiveGoal = 5;
 
 // Timing & Metronome
 let lastTime = 0;
@@ -423,6 +430,10 @@ function startGame() {
   combo = 0;
   bestCombo = 0;
   lives = 3;
+  energy = 100;
+  timeLeft = 60;
+  objectiveProgress = 0;
+  objectiveGoal = 5;
   bpm = selectedBpm;
   beatInterval = 60 / bpm;
   beatTimer = 0;
@@ -460,6 +471,9 @@ function updateHUD() {
   scoreValueEl.textContent = score;
   comboValueEl.textContent = `${combo}x`;
   livesValueEl.textContent = "♥".repeat(Math.max(0, lives)) || "—";
+  energyValueEl.textContent = `${Math.ceil(energy)}%`;
+  timeValueEl.textContent = `${Math.ceil(timeLeft)}s`;
+  objectiveValueEl.textContent = `${objectiveProgress}/${objectiveGoal}`;
 }
 
 function spawnRing() {
@@ -523,6 +537,14 @@ function handleBeatInput() {
 
     const points = (isPerfect ? 100 : 50) + combo * 10;
     score += points;
+    energy = Math.min(100, energy + 8);
+    objectiveProgress += 1;
+    if (objectiveProgress >= objectiveGoal) {
+      objectiveProgress = 0;
+      objectiveGoal += 2;
+      timeLeft += 15;
+      addFeedback("OBJECTIVE COMPLETE! +15s", "#00d2d3");
+    }
     corePulse = 1;
 
     addFeedback(isPerfect ? "PERFECT!" : "GOOD!", isPerfect ? "#48dbfb" : "#1dd1a1");
@@ -639,6 +661,7 @@ function updatePlayer(dt) {
   for (const s of spores) {
     if (Math.hypot(player.x - s.x, player.y - s.y) < player.radius + s.r + 4) {
       score += 10;
+      energy = Math.min(100, energy + 12);
       updateHUD();
       spawnParticles(s.x, s.y, s.color, 8);
       playTone(740, 0.05, "sine", 0.03);
@@ -672,7 +695,8 @@ function updatePlayer(dt) {
 }
 
 function jumpPlayer() {
-  if (gameState !== "PLAYING") return;
+  if (gameState !== "PLAYING" || energy < 4) return;
+  energy = Math.max(0, energy - 4);
   // Allow jumping from ground or swimming upward anytime underwater
   player.vy = -340;
   player.onGround = false;
@@ -765,6 +789,16 @@ function drawPlayer(timeSec) {
 }
 
 function updateGame(dt) {
+  // Drain energy and countdown timer
+  energy = Math.max(0, energy - 2.5 * dt);
+  timeLeft = Math.max(0, timeLeft - dt);
+  if (energy <= 0 || timeLeft <= 0) {
+    updateHUD();
+    endGame();
+    return;
+  }
+  updateHUD();
+
   updatePlayer(dt);
   // Update pendulum swing synced to beatInterval
   const swingSpeed = Math.PI / beatInterval;
