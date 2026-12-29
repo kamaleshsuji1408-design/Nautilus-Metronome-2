@@ -55,6 +55,10 @@ let rings = [];
 let particles = [];
 let bubbles = [];
 let kelps = [];
+let vents = [];
+let platforms = [];
+let rocks = [];
+let spores = [];
 let feedbackTexts = [];
 
 // Target zone radius around the central Nautilus core
@@ -101,19 +105,65 @@ function resize() {
 window.addEventListener("resize", resize);
 
 // ============================================================
-// UNDERWATER BACKGROUND (Bubbles & Swaying Kelp)
+// UNDERWATER TRENCH ENVIRONMENT (Vents, Platforms, Rocks, Bubbles, Glow)
 // ============================================================
 function initBackground() {
   bubbles = [];
-  const bubbleCount = Math.floor((width * height) / 22000);
+  const bubbleCount = Math.floor((width * height) / 20000);
   for (let i = 0; i < bubbleCount; i++) {
     bubbles.push({
       x: Math.random() * width,
       y: Math.random() * height,
       r: 1.5 + Math.random() * 4.5,
-      speed: 18 + Math.random() * 35,
+      speed: 18 + Math.random() * 38,
       wobble: Math.random() * Math.PI * 2,
       alpha: 0.15 + Math.random() * 0.35
+    });
+  }
+
+  // Hydrothermal ocean vents along the trench floor
+  vents = [];
+  const ventPositions = [0.16, 0.38, 0.64, 0.85];
+  for (const pos of ventPositions) {
+    vents.push({
+      x: width * pos + (Math.random() - 0.5) * 30,
+      w: 28 + Math.random() * 18,
+      h: 42 + Math.random() * 28,
+      phase: Math.random() * Math.PI * 2,
+      bubbleTimer: 0
+    });
+  }
+
+  // Underwater rock platforms / ledges on the trench walls
+  platforms = [
+    { x: width * 0.06, y: height * 0.62, w: 130, h: 22 },
+    { x: width * 0.82, y: height * 0.56, w: 140, h: 22 },
+    { x: width * 0.12, y: height * 0.36, w: 95, h: 18 },
+    { x: width * 0.78, y: height * 0.32, w: 105, h: 18 }
+  ];
+
+  // Seafloor rocks
+  rocks = [];
+  const rockCount = Math.max(10, Math.floor(width / 120));
+  for (let i = 0; i < rockCount; i++) {
+    rocks.push({
+      x: (i + 0.5) * (width / rockCount) + (Math.random() - 0.5) * 40,
+      r: 18 + Math.random() * 28
+    });
+  }
+
+  // Glowing bioluminescent spores
+  spores = [];
+  const sporeCount = Math.max(18, Math.floor(width / 65));
+  for (let i = 0; i < sporeCount; i++) {
+    spores.push({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: 1.5 + Math.random() * 2.5,
+      vx: (Math.random() - 0.5) * 12,
+      vy: -6 - Math.random() * 10,
+      phase: Math.random() * Math.PI * 2,
+      color: Math.random() > 0.4 ? "#48dbfb" : "#1dd1a1"
     });
   }
 
@@ -140,14 +190,45 @@ function updateBackground(dt) {
       b.x = Math.random() * width;
     }
   }
+
+  // Emit bubbles from hydrothermal vents
+  for (const v of vents) {
+    v.bubbleTimer += dt;
+    if (v.bubbleTimer > 0.35) {
+      v.bubbleTimer = 0;
+      if (bubbles.length < 120) {
+        bubbles.push({
+          x: v.x + (Math.random() - 0.5) * 10,
+          y: height - v.h,
+          r: 2 + Math.random() * 3.5,
+          speed: 36 + Math.random() * 30,
+          wobble: Math.random() * Math.PI * 2,
+          alpha: 0.45
+        });
+      }
+    }
+  }
+
+  // Drift bioluminescent spores
+  for (const s of spores) {
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.phase += dt * 2.5;
+    if (s.y < -10) {
+      s.y = height + 10;
+      s.x = Math.random() * width;
+    }
+    if (s.x < -10) s.x = width + 10;
+    if (s.x > width + 10) s.x = -10;
+  }
 }
 
 function drawBackground(timeSec) {
-  // Deep-sea gradient
+  // Deep-sea trench gradient
   const grad = ctx.createLinearGradient(0, 0, 0, height);
   grad.addColorStop(0, "#052642");
   grad.addColorStop(0.55, "#031528");
-  grad.addColorStop(1, "#010812");
+  grad.addColorStop(1, "#010710");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
@@ -170,6 +251,45 @@ function drawBackground(timeSec) {
   }
   ctx.restore();
 
+  // Trench side cliffs
+  ctx.fillStyle = "#020d1a";
+  ctx.beginPath();
+  ctx.moveTo(0, height * 0.22);
+  ctx.lineTo(width * 0.09, height * 0.45);
+  ctx.lineTo(width * 0.06, height * 0.72);
+  ctx.lineTo(width * 0.14, height);
+  ctx.lineTo(0, height);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(width, height * 0.2);
+  ctx.lineTo(width * 0.91, height * 0.48);
+  ctx.lineTo(width * 0.94, height * 0.75);
+  ctx.lineTo(width * 0.86, height);
+  ctx.lineTo(width, height);
+  ctx.closePath();
+  ctx.fill();
+
+  // Underwater rock platforms with glowing cyan rim
+  for (const p of platforms) {
+    ctx.save();
+    ctx.fillStyle = "#071d33";
+    ctx.beginPath();
+    ctx.roundRect(p.x, p.y, p.w, p.h, 8);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(72, 219, 251, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "#48dbfb";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(p.x + 6, p.y + 1);
+    ctx.lineTo(p.x + p.w - 6, p.y + 1);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // Swaying kelp silhouettes at the bottom
   for (const k of kelps) {
     ctx.save();
@@ -184,6 +304,59 @@ function drawBackground(timeSec) {
       ctx.lineTo(k.x + sway, height - s * segH);
     }
     ctx.stroke();
+    ctx.restore();
+  }
+
+  // Hydrothermal ocean vents with glowing fissures
+  for (const v of vents) {
+    const glow = 0.55 + Math.sin(timeSec * 2.5 + v.phase) * 0.25;
+    ctx.save();
+    ctx.fillStyle = "#071626";
+    ctx.beginPath();
+    ctx.moveTo(v.x - v.w / 2, height);
+    ctx.lineTo(v.x - v.w * 0.25, height - v.h);
+    ctx.lineTo(v.x + v.w * 0.25, height - v.h);
+    ctx.lineTo(v.x + v.w / 2, height);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing vent opening
+    const ventGrad = ctx.createRadialGradient(
+      v.x,
+      height - v.h,
+      2,
+      v.x,
+      height - v.h,
+      28
+    );
+    ventGrad.addColorStop(0, `rgba(0, 210, 211, ${glow})`);
+    ventGrad.addColorStop(1, "rgba(0, 210, 211, 0)");
+    ctx.fillStyle = ventGrad;
+    ctx.beginPath();
+    ctx.arc(v.x, height - v.h, 28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Seafloor rocks
+  for (const r of rocks) {
+    ctx.fillStyle = "#041221";
+    ctx.beginPath();
+    ctx.arc(r.x, height, r.r, Math.PI, 0);
+    ctx.fill();
+  }
+
+  // Glowing bioluminescent spores
+  for (const s of spores) {
+    const alpha = 0.35 + Math.sin(s.phase) * 0.3;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.1, alpha);
+    ctx.fillStyle = s.color;
+    ctx.shadowColor = s.color;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 
