@@ -473,6 +473,7 @@ function updateHUD() {
   livesValueEl.textContent = "♥".repeat(Math.max(0, lives)) || "—";
   energyValueEl.textContent = `${Math.ceil(energy)}%`;
   timeValueEl.textContent = `${Math.ceil(timeLeft)}s`;
+  timeValueEl.style.color = timeLeft <= 10 ? "#ff6b81" : "#ffffff";
   objectiveValueEl.textContent = `${objectiveProgress}/${objectiveGoal}`;
 }
 
@@ -538,6 +539,7 @@ function handleBeatInput() {
     const points = (isPerfect ? 100 : 50) + combo * 10;
     score += points;
     energy = Math.min(100, energy + 8);
+    timeLeft += isPerfect ? 2 : 1;
     objectiveProgress += 1;
     if (objectiveProgress >= objectiveGoal) {
       objectiveProgress = 0;
@@ -551,10 +553,14 @@ function handleBeatInput() {
     spawnParticles(centerX, centerY, isPerfect ? "#48dbfb" : "#1dd1a1", 22);
     playTone(isPerfect ? 660 : 520, 0.14, "sine", 0.09);
 
-    // Gently increase tempo every 5 combo
-    if (combo % 5 === 0 && bpm < 136) {
-      bpm += 4;
-      beatInterval = 60 / bpm;
+    // Gently increase tempo and award combo bonus time every 5 combo
+    if (combo % 5 === 0) {
+      timeLeft += 5;
+      addFeedback("COMBO BONUS! +5s", "#ffd32a");
+      if (bpm < 136) {
+        bpm += 4;
+        beatInterval = 60 / bpm;
+      }
     }
   } else {
     // Missed timing
@@ -713,10 +719,11 @@ function interactWithObjects() {
     if (dist < 85) {
       player.vy = -420; // Vent geyser boost!
       score += 25;
+      timeLeft += 2;
       updateHUD();
       spawnParticles(v.x, height - v.h, "#00d2d3", 16);
       feedbackTexts.push({
-        text: "VENT BOOST! +25",
+        text: "VENT BOOST! +25 (+2s)",
         color: "#00d2d3",
         x: player.x,
         y: player.y - 30,
