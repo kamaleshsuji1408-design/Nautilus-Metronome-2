@@ -50,6 +50,21 @@ let beatTimer = 0;
 let corePulse = 0; // 0 to 1 visual pulse
 let soundEnabled = true;
 
+// Metronome Pendulum with Movable Weight
+const pendulum = {
+  length: 155,
+  angle: 0,
+  maxAngle: 0.48,
+  weightPos: 1, // 0 (top/fast) to 3 (bottom/slow)
+  positions: [
+    { label: "Fast", bpm: 120, ratio: 0.28 },
+    { label: "Normal", bpm: 96, ratio: 0.48 },
+    { label: "Steady", bpm: 84, ratio: 0.68 },
+    { label: "Slow", bpm: 72, ratio: 0.88 }
+  ],
+  isDragging: false
+};
+
 // Entities
 let rings = [];
 let particles = [];
@@ -674,6 +689,10 @@ function drawPlayer(timeSec) {
 
 function updateGame(dt) {
   updatePlayer(dt);
+  // Update pendulum swing synced to beatInterval
+  const swingSpeed = Math.PI / beatInterval;
+  pendulum.angle = Math.sin(performance.now() * 0.001 * swingSpeed) * pendulum.maxAngle;
+
   // Metronome beat timer
   beatTimer += dt;
   if (beatTimer >= beatInterval) {
@@ -733,7 +752,63 @@ function updateGame(dt) {
   }
 }
 
+function setPendulumPosition(pos) {
+  const clamped = Math.max(0, Math.min(pendulum.positions.length - 1, pos));
+  if (clamped === pendulum.weightPos) return;
+  pendulum.weightPos = clamped;
+  bpm = pendulum.positions[clamped].bpm;
+  beatInterval = 60 / bpm;
+  playTone(440 + (3 - clamped) * 70, 0.08, "triangle", 0.06);
+}
+
+function drawPendulum() {
+  const pivotX = centerX;
+  const pivotY = centerY - 12;
+  const tipX = pivotX + Math.sin(pendulum.angle) * pendulum.length;
+  const tipY = pivotY - Math.cos(pendulum.angle) * pendulum.length;
+
+  ctx.save();
+  // Pendulum rod
+  ctx.strokeStyle = "rgba(127, 219, 255, 0.65)";
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(pivotX, pivotY);
+  ctx.lineTo(tipX, tipY);
+  ctx.stroke();
+
+  // Notch positions along the rod
+  for (let i = 0; i < pendulum.positions.length; i++) {
+    const r = pendulum.positions[i].ratio * pendulum.length;
+    const nx = pivotX + Math.sin(pendulum.angle) * r;
+    const ny = pivotY - Math.cos(pendulum.angle) * r;
+    ctx.fillStyle = i === pendulum.weightPos ? "#48dbfb" : "rgba(127, 219, 255, 0.35)";
+    ctx.beginPath();
+    ctx.arc(nx, ny, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Movable sliding weight
+  const activeRatio = pendulum.positions[pendulum.weightPos].ratio;
+  const wx = pivotX + Math.sin(pendulum.angle) * (activeRatio * pendulum.length);
+  const wy = pivotY - Math.cos(pendulum.angle) * (activeRatio * pendulum.length);
+
+  ctx.translate(wx, wy);
+  ctx.rotate(pendulum.angle);
+  ctx.fillStyle = "#0b2d48";
+  ctx.strokeStyle = "#48dbfb";
+  ctx.lineWidth = 2.5;
+  ctx.shadowColor = "#48dbfb";
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.roundRect(-14, -9, 28, 18, 6);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawGame() {
+  drawPendulum();
   // Target zone ring
   ctx.save();
   ctx.beginPath();
@@ -881,6 +956,18 @@ window.addEventListener("keydown", (e) => {
   } else if (e.code === "Space" || e.code === "Enter") {
     e.preventDefault();
     if (!e.repeat) handleBeatInput();
+  } else if (e.code === "Digit1") {
+    setPendulumPosition(0);
+  } else if (e.code === "Digit2") {
+    setPendulumPosition(1);
+  } else if (e.code === "Digit3") {
+    setPendulumPosition(2);
+  } else if (e.code === "Digit4") {
+    setPendulumPosition(3);
+  } else if (e.code === "BracketLeft") {
+    setPendulumPosition(pendulum.weightPos - 1);
+  } else if (e.code === "BracketRight") {
+    setPendulumPosition(pendulum.weightPos + 1);
   }
 });
 
@@ -888,10 +975,55 @@ window.addEventListener("keyup", (e) => {
   keys[e.code] = false;
 });
 
-canvas.addEventListener("pointerdown", () => {
-  if (gameState === "PLAYING") {
-    handleBeatInput();
+canvas.addEventListener("pointerdown", (e) => {
+  if (gameState !== "PLAYING") return;
+
+  // Check if clicking near the pendulum rod to slide the weight
+  const pivotX = centerX;
+  const pivotY = centerY - 12;
+  const dx = e.clientX - pivotX;
+  const dy = pivotY - e.clientY;
+  const dist = Math.hypot(dx, dy);
+
+  if (dy > 15 && dist <= pendulum.length + 20) {
+    pendulum.isDragging = true;
+    const ratio = dist / pendulum.length;
+    let closest = 0;
+    let minDiff = Infinity;
+    pendulum.positions.forEach((p, idx) => {
+      const diff = Math.abs(p.ratio - ratio);
+      if (diff < minDiff) {
+        minDiff = diff;
+        closest = idx;
+      }
+    });
+    setPendulumPosition(closest);
+    return;
   }
+
+  handleBeatInput();
+});
+
+canvas.addEventListener("pointermove", (e) => {
+  if (!pendulum.isDragging || gameState !== "PLAYING") return;
+  const pivotX = centerX;
+  const pivotY = centerY - 12;
+  const dist = Math.hypot(e.clientX - pivotX, pivotY - e.clientY);
+  const ratio = Math.max(0.2, Math.min(0.95, dist / pendulum.length));
+  let closest = 0;
+  let minDiff = Infinity;
+  pendulum.positions.forEach((p, idx) => {
+    const diff = Math.abs(p.ratio - ratio);
+    if (diff < minDiff) {
+      minDiff = diff;
+      closest = idx;
+    }
+  });
+  setPendulumPosition(closest);
+});
+
+window.addEventListener("pointerup", () => {
+  pendulum.isDragging = false;
 });
 
 // Initialize
