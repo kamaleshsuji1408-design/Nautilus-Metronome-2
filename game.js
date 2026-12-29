@@ -30,6 +30,12 @@ const livesValueEl = document.getElementById("livesValue");
 const energyValueEl = document.getElementById("energyValue");
 const timeValueEl = document.getElementById("timeValue");
 const objectiveValueEl = document.getElementById("objectiveValue");
+const levelValueEl = document.getElementById("levelValue");
+const energyBarFillEl = document.getElementById("energyBarFill");
+const pauseScreen = document.getElementById("pauseScreen");
+const pauseBtn = document.getElementById("pauseBtn");
+const resumeBtn = document.getElementById("resumeBtn");
+const menuFromPauseBtn = document.getElementById("menuFromPauseBtn");
 const finalScoreEl = document.getElementById("finalScore");
 const bestComboEl = document.getElementById("bestCombo");
 const completeScoreEl = document.getElementById("completeScore");
@@ -599,10 +605,12 @@ function endGame() {
 }
 
 function updateHUD() {
+  levelValueEl.textContent = currentLevel;
   scoreValueEl.textContent = score;
   comboValueEl.textContent = `${combo}x`;
   livesValueEl.textContent = "♥".repeat(Math.max(0, lives)) || "—";
   energyValueEl.textContent = `${Math.ceil(energy)}%`;
+  energyBarFillEl.style.width = `${Math.max(0, Math.min(100, energy))}%`;
   timeValueEl.textContent = `${Math.ceil(timeLeft)}s`;
   timeValueEl.style.color = timeLeft <= 10 ? "#ff6b81" : "#ffffff";
   objectiveValueEl.textContent = `${objectiveProgress}/${objectiveGoal}`;
@@ -1254,9 +1262,38 @@ soundBtn.addEventListener("click", () => {
   }
 });
 
+function togglePause() {
+  if (gameState === "PLAYING") {
+    gameState = "PAUSED";
+    pauseScreen.classList.remove("hidden");
+    playButtonSound();
+  } else if (gameState === "PAUSED") {
+    gameState = "PLAYING";
+    pauseScreen.classList.add("hidden");
+    playButtonSound();
+  }
+}
+
+pauseBtn.addEventListener("click", togglePause);
+resumeBtn.addEventListener("click", togglePause);
+menuFromPauseBtn.addEventListener("click", () => {
+  playButtonSound();
+  pauseScreen.classList.add("hidden");
+  hud.classList.add("hidden");
+  startScreen.classList.remove("hidden");
+  stopAmbientMusic();
+  gameState = "MENU";
+});
+
 // Keyboard & Pointer Input
 window.addEventListener("keydown", (e) => {
   keys[e.code] = true;
+  if (e.code === "Escape" || e.code === "KeyP") {
+    if (gameState === "PLAYING" || gameState === "PAUSED") {
+      togglePause();
+      return;
+    }
+  }
   if (gameState !== "PLAYING") return;
 
   if (e.code === "ArrowUp" || e.code === "KeyW") {

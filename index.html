@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Abyssal Metronome</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <div id="game-container">
+    <!-- HTML5 Canvas for the underwater world and gameplay -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- In-Game HUD (hidden on title screen) -->
+    <div id="hud" class="hidden">
+      <div class="hud-item">
+        <span class="hud-label">LEVEL</span>
+        <span id="levelValue" class="hud-value">1</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">SCORE</span>
+        <span id="scoreValue" class="hud-value">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">COMBO</span>
+        <span id="comboValue" class="hud-value">0x</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">HEALTH</span>
+        <span id="livesValue" class="hud-value">♥♥♥</span>
+      </div>
+      <div class="hud-item hud-energy">
+        <span class="hud-label">ENERGY <span id="energyValue">100%</span></span>
+        <div class="energy-bar">
+          <div id="energyBarFill" class="energy-bar-fill"></div>
+        </div>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">TIMER</span>
+        <span id="timeValue" class="hud-value">60s</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">OBJECTIVE</span>
+        <span id="objectiveValue" class="hud-value">0/5</span>
+      </div>
+      <button id="pauseBtn" class="hud-pause-btn" title="Pause (P / Esc)">⏸</button>
+    </div>
+
+    <!-- Title / Start Screen -->
+    <div id="startScreen" class="overlay">
+      <div class="card menu-card" id="mainMenuCard">
+        <div class="badge">DEEP SEA RHYTHM</div>
+        <h1 class="game-title">ABYSSAL<br />METRONOME</h1>
+        <p class="subtitle" id="selectedLevelLabel">
+          Current Depth: <strong>Sunlit Shallows (84 BPM)</strong>
+        </p>
+
+        <div class="menu-buttons">
+          <button id="startBtn" class="btn-primary">Start Game</button>
+          <button id="levelsBtn" class="btn-secondary">Level Selection</button>
+          <button id="instructionsBtn" class="btn-secondary">Instructions</button>
+          <button id="soundBtn" class="btn-secondary">🔊 Sound: ON</button>
+        </div>
+      </div>
+
+      <!-- Instructions Panel -->
+      <div class="card menu-card hidden" id="instructionsCard">
+        <div class="badge">HOW TO PLAY</div>
+        <h2 class="game-title small">DIVE BRIEFING</h2>
+        <ul class="instructions-list">
+          <li>🌊 Watch the glowing sonar rings shrink toward the central <strong>Nautilus Core</strong>.</li>
+          <li>🎯 Press <strong>SPACE</strong> or <strong>CLICK / TAP</strong> when a ring aligns with the dashed target
+            circle.</li>
+          <li>🧭 Move with <strong>WASD / Arrows</strong>, jump with <strong>W / Up</strong>, interact with <strong>E /
+              F</strong>.</li>
+          <li>⏱️ Slide the pendulum weight (<strong>1–4</strong> or drag) to adjust tempo!</li>
+        </ul>
+        <button id="closeInstructionsBtn" class="btn-primary">Back to Menu</button>
+      </div>
+
+      <!-- Level Selection Panel -->
+      <div class="card menu-card hidden" id="levelsCard">
+        <div class="badge">CHOOSE DEPTH</div>
+        <h2 class="game-title small">LEVEL SELECT</h2>
+        <div class="level-grid">
+          <button class="level-btn active" data-level="1" data-bpm="84" data-name="Sunlit Shallows">
+            <span class="level-name">1. Sunlit Shallows</span>
+            <span class="level-meta">Easy • 84 BPM</span>
+          </button>
+          <button class="level-btn locked" data-level="2" data-bpm="96" data-name="Twilight Zone" disabled>
+            <span class="level-name">2. Twilight Zone</span>
+            <span class="level-meta">🔒 Complete Level 1</span>
+          </button>
+          <button class="level-btn locked" data-level="3" data-bpm="112" data-name="Abyssal Trench" disabled>
+            <span class="level-name">3. Abyssal Trench</span>
+            <span class="level-meta">🔒 Complete Level 2</span>
+          </button>
+        </div>
+        <button id="closeLevelsBtn" class="btn-primary">Back to Menu</button>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameOverScreen" class="overlay hidden">
+      <div class="card">
+        <div class="badge badge-warn">DIVE COMPLETE</div>
+        <h2 class="game-title small">THE ABYSS<br />RESTS</h2>
+        <div class="stats">
+          <div class="stat-box">
+            <span class="stat-label">FINAL SCORE</span>
+            <span id="finalScore" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">BEST COMBO</span>
+            <span id="bestCombo" class="stat-value">0x</span>
+          </div>
+        </div>
+        <button id="restartBtn" class="btn-primary">Play Again</button>
+      </div>
+    </div>
+
+    <!-- Level Complete Screen -->
+    <div id="levelCompleteScreen" class="overlay hidden">
+      <div class="card">
+        <div class="badge">DEPTH CLEARED</div>
+        <h2 class="game-title small">LEVEL<br />COMPLETE!</h2>
+        <div class="stats">
+          <div class="stat-box">
+            <span class="stat-label">SCORE</span>
+            <span id="completeScore" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">TIME LEFT</span>
+            <span id="completeTime" class="stat-value">0s</span>
+          </div>
+        </div>
+        <div class="menu-buttons">
+          <button id="nextLevelBtn" class="btn-primary">Next Level</button>
+          <button id="menuFromCompleteBtn" class="btn-secondary">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Screen -->
+    <div id="pauseScreen" class="overlay hidden">
+      <div class="card">
+        <div class="badge">DIVE PAUSED</div>
+        <h2 class="game-title small">PAUSED</h2>
+        <div class="menu-buttons">
+          <button id="resumeBtn" class="btn-primary">Resume</button>
+          <button id="menuFromPauseBtn" class="btn-secondary">Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+
+</html>
