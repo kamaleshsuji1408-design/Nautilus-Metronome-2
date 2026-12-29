@@ -195,10 +195,16 @@ function initBackground() {
   obstacles = [];
   if (currentLevel >= 2) {
     obstacles = [
-      { baseX: width * 0.32, baseY: height * 0.48, x: 0, y: 0, r: 16, dy: 32, speed: 1.8, phase: 0 },
-      { baseX: width * 0.68, baseY: height * 0.46, x: 0, y: 0, r: 16, dy: -36, speed: 2.1, phase: Math.PI * 0.7 },
-      { baseX: width * 0.5, baseY: height * 0.78, x: 0, y: 0, r: 18, dy: 18, speed: 1.5, phase: Math.PI }
+      { baseX: width * 0.32, baseY: height * 0.48, x: 0, y: 0, r: 16, dx: 0, dy: 32, speed: 1.8, phase: 0 },
+      { baseX: width * 0.68, baseY: height * 0.46, x: 0, y: 0, r: 16, dx: 0, dy: -36, speed: 2.1, phase: Math.PI * 0.7 },
+      { baseX: width * 0.5, baseY: height * 0.78, x: 0, y: 0, r: 18, dx: 0, dy: 18, speed: 1.5, phase: Math.PI }
     ];
+  }
+  if (currentLevel >= 3) {
+    obstacles.push(
+      { baseX: width * 0.25, baseY: height * 0.28, x: 0, y: 0, r: 17, dx: 55, dy: 20, speed: 2.3, phase: 0.4 },
+      { baseX: width * 0.75, baseY: height * 0.72, x: 0, y: 0, r: 17, dx: -60, dy: -22, speed: 2.5, phase: 1.8 }
+    );
   }
 
   // Seafloor rocks
@@ -241,16 +247,17 @@ function initBackground() {
 
 function updateBackground(dt) {
   const t = performance.now() * 0.001;
+  const surge = currentLevel >= 3 ? 1 + 0.45 * Math.sin(t * 0.9) : 1;
   for (const p of platforms) {
     p.prevX = p.x;
     p.prevY = p.y;
-    const wave = Math.sin(t * p.speed + p.phase);
+    const wave = Math.sin(t * p.speed * surge + p.phase);
     p.x = p.baseX + wave * p.dx;
     p.y = p.baseY + wave * p.dy;
   }
 
   for (const o of obstacles) {
-    o.x = o.baseX;
+    o.x = o.baseX + Math.sin(t * o.speed + o.phase) * (o.dx || 0);
     o.y = o.baseY + Math.sin(t * o.speed + o.phase) * o.dy;
   }
 
@@ -456,8 +463,8 @@ function startGame() {
   energy = 100;
   timeLeft = 60;
   objectiveProgress = 0;
-  objectiveGoal = currentLevel >= 2 ? 8 : 5;
-  pendulum.maxAngle = currentLevel >= 2 ? 0.58 : 0.48;
+  objectiveGoal = currentLevel >= 3 ? 12 : currentLevel >= 2 ? 8 : 5;
+  pendulum.maxAngle = currentLevel >= 3 ? 0.65 : currentLevel >= 2 ? 0.58 : 0.48;
   bpm = selectedBpm;
   initBackground();
   beatInterval = 60 / bpm;
