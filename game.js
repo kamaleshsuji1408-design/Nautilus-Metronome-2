@@ -550,6 +550,30 @@ function handleBeatInput() {
   updateHUD();
 }
 
+function resolveCircleRect(cx, cy, r, rx, ry, rw, rh) {
+  const closestX = Math.max(rx, Math.min(cx, rx + rw));
+  const closestY = Math.max(ry, Math.min(cy, ry + rh));
+  const dx = cx - closestX;
+  const dy = cy - closestY;
+  const distSq = dx * dx + dy * dy;
+
+  if (distSq >= r * r || distSq === 0) return null;
+  const dist = Math.sqrt(distSq);
+  const overlap = r - dist;
+  return { nx: dx / dist, ny: dy / dist, overlap };
+}
+
+function resolveCircleCircle(x1, y1, r1, x2, y2, r2) {
+  const dx = x1 - x2;
+  const dy = y1 - y2;
+  const minDist = r1 + r2;
+  const distSq = dx * dx + dy * dy;
+
+  if (distSq >= minDist * minDist || distSq === 0) return null;
+  const dist = Math.sqrt(distSq);
+  return { nx: dx / dist, ny: dy / dist, overlap: minDist - dist };
+}
+
 function updatePlayer(dt) {
   const moveAccel = 1400;
   const dragX = 6.5;
@@ -570,20 +594,56 @@ function updatePlayer(dt) {
 
   player.onGround = false;
 
-  // Land on underwater platforms
+  // Accurate circle-vs-AABB collision with moving platforms
   for (const p of platforms) {
-    if (
-      player.vy >= 0 &&
-      player.x >= p.x - 10 &&
-      player.x <= p.x + p.w + 10 &&
-      player.y + player.radius >= p.y &&
-      player.y + player.radius <= p.y + p.h + 12
-    ) {
-      player.y = p.y - player.radius;
-      player.vy = 0;
-      player.onGround = true;
-      // Carry player along with the moving platform
-      player.x += p.x - p.prevX;
+    const hit = resolveCircleRect(player.x, player.y, player.radius, p.x, p.y, p.w, p.h);
+    if (hit) {
+      player.x += hit.nx * hit.overlap;
+      player.y += hit.ny * hit.overlap;
+      if (hit.ny < -0.5 && player.vy >= 0) {
+        player.vy = 0;
+        player.onGround = true;
+        player.x += p.x - p.prevX;
+        player.y += p.y - p.prevY;
+      } else if (hit.ny > 0.5 && player.vy < 0) {
+        player.vy = 0;
+      } else if (Math.abs(hit.nx) > 0.5) {
+        player.vx = 0;
+      }
+    }
+  }
+
+  // Circle-vs-circle collision with seafloor rocks
+  for (const rock of rocks) {
+    const hit = resolveCircleCircle(player.x, player.y, player.radius, rock.x, height, rock.r);
+    if (hit) {
+      player.x += hit.nx * hit.overlap;
+      player.y += hit.ny * hit.overlap;
+      if (hit.ny < -0.5 && player.vy > 0) {
+        player.vy = 0;
+        player.onGround = true;
+      }
+    }
+  }
+
+  // Circle-vs-circle collision with central Nautilus Core
+  const coreHit = resolveCircleCircle(player.x, player.y, player.radius, centerX, centerY, CORE_RADIUS);
+  if (coreHit) {
+    player.x += coreHit.nx * coreHit.overlap;
+    player.y += coreHit.ny * coreHit.overlap;
+    player.vx += coreHit.nx * 60;
+    player.vy += coreHit.ny * 60;
+  }
+
+  // Collect glowing bioluminescent spores on contact
+  for (const s of spores) {
+    if (Math.hypot(player.x - s.x, player.y - s.y) < player.radius + s.r + 4) {
+      score += 10;
+      updateHUD();
+      spawnParticles(s.x, s.y, s.color, 8);
+      playTone(740, 0.05, "sine", 0.03);
+      s.y = height + 10;
+      s.x = Math.random() * width;
     }
   }
 
