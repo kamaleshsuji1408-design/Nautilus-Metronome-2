@@ -52,6 +52,7 @@ let energy = 100;
 let timeLeft = 60;
 let objectiveProgress = 0;
 let objectiveGoal = 5;
+let currentLevel = 1;
 
 // Timing & Metronome
 let lastTime = 0;
@@ -86,6 +87,7 @@ let vents = [];
 let platforms = [];
 let rocks = [];
 let spores = [];
+let obstacles = [];
 let feedbackTexts = [];
 
 // Playable 2D Underwater Character (Deep-Sea Diver)
@@ -175,17 +177,28 @@ function initBackground() {
   }
 
   // Moving underwater rock platforms with varied speeds & timing patterns
+  const speedMult = currentLevel >= 2 ? 1.45 : 1;
   platforms = [
-    { baseX: width * 0.1, baseY: height * 0.64, x: 0, y: 0, prevX: 0, prevY: 0, w: 130, h: 22, dx: 55, dy: 0, speed: 1.4, phase: 0 },
-    { baseX: width * 0.78, baseY: height * 0.58, x: 0, y: 0, prevX: 0, prevY: 0, w: 140, h: 22, dx: -65, dy: 0, speed: 1.9, phase: Math.PI * 0.5 },
-    { baseX: width * 0.16, baseY: height * 0.36, x: 0, y: 0, prevX: 0, prevY: 0, w: 105, h: 18, dx: 0, dy: 38, speed: 1.2, phase: Math.PI },
-    { baseX: width * 0.74, baseY: height * 0.32, x: 0, y: 0, prevX: 0, prevY: 0, w: 110, h: 18, dx: 40, dy: 24, speed: 2.2, phase: Math.PI * 1.3 }
+    { baseX: width * 0.1, baseY: height * 0.64, x: 0, y: 0, prevX: 0, prevY: 0, w: 130, h: 22, dx: 55 * speedMult, dy: 0, speed: 1.4 * speedMult, phase: 0 },
+    { baseX: width * 0.78, baseY: height * 0.58, x: 0, y: 0, prevX: 0, prevY: 0, w: 140, h: 22, dx: -65 * speedMult, dy: 0, speed: 1.9 * speedMult, phase: Math.PI * 0.5 },
+    { baseX: width * 0.16, baseY: height * 0.36, x: 0, y: 0, prevX: 0, prevY: 0, w: 105, h: 18, dx: 0, dy: 38 * speedMult, speed: 1.2 * speedMult, phase: Math.PI },
+    { baseX: width * 0.74, baseY: height * 0.32, x: 0, y: 0, prevX: 0, prevY: 0, w: 110, h: 18, dx: 40 * speedMult, dy: 24 * speedMult, speed: 2.2 * speedMult, phase: Math.PI * 1.3 }
   ];
   for (const p of platforms) {
     p.x = p.baseX;
     p.y = p.baseY;
     p.prevX = p.x;
     p.prevY = p.y;
+  }
+
+  // Additional obstacles for Level 2+ (glowing sea urchins / mines)
+  obstacles = [];
+  if (currentLevel >= 2) {
+    obstacles = [
+      { baseX: width * 0.32, baseY: height * 0.48, x: 0, y: 0, r: 16, dy: 32, speed: 1.8, phase: 0 },
+      { baseX: width * 0.68, baseY: height * 0.46, x: 0, y: 0, r: 16, dy: -36, speed: 2.1, phase: Math.PI * 0.7 },
+      { baseX: width * 0.5, baseY: height * 0.78, x: 0, y: 0, r: 18, dy: 18, speed: 1.5, phase: Math.PI }
+    ];
   }
 
   // Seafloor rocks
@@ -234,6 +247,11 @@ function updateBackground(dt) {
     const wave = Math.sin(t * p.speed + p.phase);
     p.x = p.baseX + wave * p.dx;
     p.y = p.baseY + wave * p.dy;
+  }
+
+  for (const o of obstacles) {
+    o.x = o.baseX;
+    o.y = o.baseY + Math.sin(t * o.speed + o.phase) * o.dy;
   }
 
   for (const b of bubbles) {
@@ -438,8 +456,10 @@ function startGame() {
   energy = 100;
   timeLeft = 60;
   objectiveProgress = 0;
-  objectiveGoal = 5;
+  objectiveGoal = currentLevel >= 2 ? 8 : 5;
+  pendulum.maxAngle = currentLevel >= 2 ? 0.58 : 0.48;
   bpm = selectedBpm;
+  initBackground();
   beatInterval = 60 / bpm;
   beatTimer = 0;
   rings = [];
@@ -677,6 +697,21 @@ function updatePlayer(dt) {
     player.y += coreHit.ny * coreHit.overlap;
     player.vx += coreHit.nx * 60;
     player.vy += coreHit.ny * 60;
+  }
+
+  // Circle-vs-circle collision with Level 2+ obstacles
+  for (const o of obstacles) {
+    const hit = resolveCircleCircle(player.x, player.y, player.radius, o.x, o.y, o.r);
+    if (hit) {
+      player.x += hit.nx * hit.overlap;
+      player.y += hit.ny * hit.overlap;
+      player.vx = hit.nx * 220;
+      player.vy = hit.ny * 220;
+      energy = Math.max(0, energy - 15);
+      addFeedback("SPIKE! -15%", "#ff6b81");
+      playTone(140, 0.14, "sawtooth", 0.06);
+      updateHUD();
+    }
   }
 
   // Collect glowing bioluminescent spores on contact
@@ -943,6 +978,21 @@ function drawPendulum() {
 
 function drawGame() {
   drawPendulum();
+
+  // Draw Level 2+ spiked urchin obstacles
+  for (const o of obstacles) {
+    ctx.save();
+    ctx.fillStyle = "#2d0b1a";
+    ctx.strokeStyle = "#ff6b81";
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "#ff6b81";
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
   // Target zone ring
   ctx.save();
   ctx.beginPath();
@@ -1038,6 +1088,7 @@ startBtn.addEventListener("click", startGame);
 restartBtn.addEventListener("click", startGame);
 
 nextLevelBtn.addEventListener("click", () => {
+  currentLevel += 1;
   const bpms = [84, 96, 112, 128];
   const currentIdx = bpms.indexOf(selectedBpm);
   selectedBpm = bpms[Math.min(bpms.length - 1, currentIdx + 1)];
