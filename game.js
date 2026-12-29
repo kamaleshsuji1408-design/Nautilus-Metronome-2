@@ -61,6 +61,18 @@ let rocks = [];
 let spores = [];
 let feedbackTexts = [];
 
+// Playable 2D Underwater Character (Deep-Sea Diver)
+const player = {
+  x: 0,
+  y: 0,
+  vx: 0,
+  vy: 0,
+  radius: 20,
+  facing: 1, // 1 = right, -1 = left
+  swimCycle: 0
+};
+const keys = {};
+
 // Target zone radius around the central Nautilus core
 const CORE_RADIUS = 38;
 const TARGET_RADIUS = 72;
@@ -387,6 +399,13 @@ function startGame() {
   particles = [];
   feedbackTexts = [];
 
+  // Place player on the left side of the trench
+  player.x = width * 0.22;
+  player.y = height * 0.5;
+  player.vx = 0;
+  player.vy = 0;
+  player.facing = 1;
+
   updateHUD();
   startScreen.classList.add("hidden");
   gameOverScreen.classList.add("hidden");
@@ -500,7 +519,102 @@ function handleBeatInput() {
   updateHUD();
 }
 
+function updatePlayer(dt) {
+  const accel = 950;
+  const drag = 4.5;
+
+  let ax = 0;
+  let ay = 0;
+  if (keys["ArrowLeft"] || keys["KeyA"]) ax -= 1;
+  if (keys["ArrowRight"] || keys["KeyD"]) ax += 1;
+  if (keys["ArrowUp"] || keys["KeyW"]) ay -= 1;
+  if (keys["ArrowDown"] || keys["KeyS"]) ay += 1;
+
+  if (ax !== 0 && ay !== 0) {
+    const inv = 1 / Math.SQRT2;
+    ax *= inv;
+    ay *= inv;
+  }
+
+  player.vx += ax * accel * dt;
+  player.vy += ay * accel * dt;
+
+  // Water resistance damping
+  player.vx -= player.vx * drag * dt;
+  player.vy -= player.vy * drag * dt;
+
+  player.x += player.vx * dt;
+  player.y += player.vy * dt;
+
+  // Keep player inside the screen
+  const pad = 32;
+  player.x = Math.max(pad, Math.min(width - pad, player.x));
+  player.y = Math.max(pad, Math.min(height - pad, player.y));
+
+  if (Math.abs(player.vx) > 8) {
+    player.facing = player.vx > 0 ? 1 : -1;
+  }
+
+  const speed = Math.hypot(player.vx, player.vy);
+  player.swimCycle += dt * (3 + speed * 0.035);
+}
+
+function drawPlayer(timeSec) {
+  const bob = Math.sin(timeSec * 3) * 4;
+  const tilt = Math.max(-0.25, Math.min(0.25, player.vy * 0.0012)) * player.facing;
+  const kick = Math.sin(player.swimCycle) * 7;
+
+  ctx.save();
+  ctx.translate(player.x, player.y + bob);
+  ctx.scale(player.facing, 1);
+  ctx.rotate(tilt);
+
+  // Soft bioluminescent aura
+  const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 38);
+  aura.addColorStop(0, "rgba(72, 219, 251, 0.28)");
+  aura.addColorStop(1, "rgba(72, 219, 251, 0)");
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(0, 0, 38, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Animated flippers
+  ctx.fillStyle = "#00a8cc";
+  ctx.beginPath();
+  ctx.moveTo(-14, 4);
+  ctx.lineTo(-28, 10 + kick);
+  ctx.lineTo(-24, 2 + kick);
+  ctx.closePath();
+  ctx.fill();
+
+  // Diver suit body
+  ctx.fillStyle = "#0b2d48";
+  ctx.strokeStyle = "#48dbfb";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-14, -10, 26, 20, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  // Helmet & glowing visor
+  ctx.fillStyle = "#103e60";
+  ctx.beginPath();
+  ctx.arc(8, -2, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#7fdbff";
+  ctx.shadowColor = "#48dbfb";
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.arc(12, -2, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
 function updateGame(dt) {
+  updatePlayer(dt);
   // Metronome beat timer
   beatTimer += dt;
   if (beatTimer >= beatInterval) {
@@ -645,6 +759,7 @@ function loop(timestamp) {
   if (gameState === "PLAYING") {
     updateGame(dt);
     drawGame();
+    drawPlayer(timestamp / 1000);
   }
 
   requestAnimationFrame(loop);
@@ -696,12 +811,17 @@ soundBtn.addEventListener("click", () => {
 
 // Keyboard & Pointer Input
 window.addEventListener("keydown", (e) => {
+  keys[e.code] = true;
   if (e.code === "Space" || e.code === "Enter") {
     if (gameState === "PLAYING") {
       e.preventDefault();
       handleBeatInput();
     }
   }
+});
+
+window.addEventListener("keyup", (e) => {
+  keys[e.code] = false;
 });
 
 canvas.addEventListener("pointerdown", () => {
