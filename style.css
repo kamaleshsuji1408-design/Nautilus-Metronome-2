@@ -1,0 +1,209 @@
+/* Reset and base styles */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #020b16;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: #e6f7ff;
+}
+
+#game-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* HUD */
+#hud {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 28px;
+  padding: 12px 26px;
+  background: rgba(4, 20, 38, 0.65);
+  border: 1px solid rgba(72, 219, 251, 0.28);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.hud-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 70px;
+}
+
+.hud-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  color: #7fdbff;
+  opacity: 0.85;
+}
+
+.hud-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 0 10px rgba(72, 219, 251, 0.5);
+}
+
+#livesValue {
+  color: #ff6b81;
+  letter-spacing: 3px;
+}
+
+/* Overlays (Title & Game Over) */
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at center, rgba(2, 18, 36, 0.35), rgba(1, 8, 18, 0.78));
+  z-index: 10;
+  transition: opacity 0.3s ease;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.card {
+  max-width: 460px;
+  width: 100%;
+  padding: 36px 32px;
+  text-align: center;
+  background: rgba(5, 25, 48, 0.78);
+  border: 1px solid rgba(72, 219, 251, 0.35);
+  border-radius: 24px;
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.65),
+    0 0 40px rgba(0, 210, 255, 0.12) inset;
+}
+
+.badge {
+  display: inline-block;
+  padding: 6px 14px;
+  margin-bottom: 14px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #48dbfb;
+  background: rgba(72, 219, 251, 0.12);
+  border: 1px solid rgba(72, 219, 251, 0.35);
+  border-radius: 999px;
+}
+
+.badge-warn {
+  color: #ff9f43;
+  background: rgba(255, 159, 67, 0.12);
+  border-color: rgba(255, 159, 67, 0.35);
+}
+
+.game-title {
+  font-size: clamp(2.1rem, 5vw, 3rem);
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  margin-bottom: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #7fdbff 55%, #00a8cc 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 18px rgba(72, 219, 251, 0.45));
+}
+
+.game-title.small {
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+}
+
+.subtitle {
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: #b8e2f8;
+  margin-bottom: 28px;
+}
+
+.btn-primary {
+  display: inline-block;
+  padding: 14px 38px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #021120;
+  background: linear-gradient(135deg, #48dbfb 0%, #00d2d3 100%);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 8px 25px rgba(0, 210, 211, 0.4);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(72, 219, 251, 0.55);
+  filter: brightness(1.06);
+}
+
+.btn-primary:active {
+  transform: translateY(1px);
+}
+
+.controls-hint {
+  margin-top: 20px;
+  font-size: 0.82rem;
+  color: #7fdbff;
+  opacity: 0.8;
+}
+
+.stats {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin: 20px 0 28px;
+}
+
+.stat-box {
+  flex: 1;
+  padding: 14px;
+  background: rgba(2, 14, 28, 0.6);
+  border: 1px solid rgba(72, 219, 251, 0.22);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  color: #7fdbff;
+}
+
+.stat-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #ffffff;
+}

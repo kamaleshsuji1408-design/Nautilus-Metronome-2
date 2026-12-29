@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Abyssal Metronome</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <div id="game-container">
+    <!-- HTML5 Canvas for the underwater world and gameplay -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- In-Game HUD (hidden on title screen) -->
+    <div id="hud" class="hidden">
+      <div class="hud-item">
+        <span class="hud-label">SCORE</span>
+        <span id="scoreValue" class="hud-value">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">COMBO</span>
+        <span id="comboValue" class="hud-value">0x</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">LIVES</span>
+        <span id="livesValue" class="hud-value">♥♥♥</span>
+      </div>
+    </div>
+
+    <!-- Title / Start Screen -->
+    <div id="startScreen" class="overlay">
+      <div class="card">
+        <div class="badge">DEEP SEA RHYTHM</div>
+        <h1 class="game-title">ABYSSAL<br />METRONOME</h1>
+        <p class="subtitle">
+          Sync with the ocean's pulse. Press <strong>SPACE</strong> or
+          <strong>CLICK / TAP</strong> when the glowing rings align with the Nautilus core.
+        </p>
+        <button id="startBtn" class="btn-primary">Start Game</button>
+        <div class="controls-hint">
+          <span>Spacebar</span> • <span>Left Click</span> • <span>Tap</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameOverScreen" class="overlay hidden">
+      <div class="card">
+        <div class="badge badge-warn">DIVE COMPLETE</div>
+        <h2 class="game-title small">THE ABYSS<br />RESTS</h2>
+        <div class="stats">
+          <div class="stat-box">
+            <span class="stat-label">FINAL SCORE</span>
+            <span id="finalScore" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">BEST COMBO</span>
+            <span id="bestCombo" class="stat-value">0x</span>
+          </div>
+        </div>
+        <button id="restartBtn" class="btn-primary">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+
+</html>
