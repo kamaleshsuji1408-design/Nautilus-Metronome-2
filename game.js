@@ -53,6 +53,7 @@ let timeLeft = 60;
 let objectiveProgress = 0;
 let objectiveGoal = 5;
 let currentLevel = 1;
+let maxUnlockedLevel = 1;
 
 // Timing & Metronome
 let lastTime = 0;
@@ -491,8 +492,29 @@ function startGame() {
   playTone(440, 0.12, "sine", 0.06);
 }
 
+function updateLevelButtons() {
+  levelBtns.forEach((btn) => {
+    const lvl = Number(btn.dataset.level);
+    const metaEl = btn.querySelector(".level-meta");
+    if (lvl <= maxUnlockedLevel) {
+      btn.classList.remove("locked");
+      btn.disabled = false;
+      const labels = { 1: "Easy • 84 BPM", 2: "Normal • 96 BPM", 3: "Hard • 112 BPM" };
+      metaEl.textContent = labels[lvl] || "";
+    } else {
+      btn.classList.add("locked");
+      btn.disabled = true;
+      metaEl.textContent = `🔒 Complete Level ${lvl - 1}`;
+    }
+  });
+}
+
 function completeLevel() {
   gameState = "LEVEL_COMPLETE";
+  if (currentLevel < 3) {
+    maxUnlockedLevel = Math.max(maxUnlockedLevel, currentLevel + 1);
+    updateLevelButtons();
+  }
   hud.classList.add("hidden");
   completeScoreEl.textContent = score;
   completeTimeEl.textContent = `${Math.ceil(timeLeft)}s`;
@@ -1131,8 +1153,11 @@ closeLevelsBtn.addEventListener("click", () => {
 
 levelBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
+    const lvl = Number(btn.dataset.level);
+    if (lvl > maxUnlockedLevel) return;
     levelBtns.forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
+    currentLevel = lvl;
     selectedBpm = Number(btn.dataset.bpm);
     const levelName = btn.dataset.name;
     selectedLevelLabel.innerHTML = `Current Depth: <strong>${levelName} (${selectedBpm} BPM)</strong>`;
@@ -1232,5 +1257,7 @@ window.addEventListener("pointerup", () => {
 });
 
 // Initialize
+selectedBpm = 84;
+updateLevelButtons();
 resize();
 requestAnimationFrame(loop);
