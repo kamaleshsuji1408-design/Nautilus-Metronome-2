@@ -312,7 +312,7 @@ function initBackground() {
 
 function updateBackground(dt) {
   const t = performance.now() * 0.001;
-  const surge = currentLevel >= 3 ? 1 + 0.45 * Math.sin(t * 0.9) : 1;
+  const surge = currentLevel >= 3 ? 1 + 0.25 * Math.sin(t * 0.9) : 1;
   for (const p of platforms) {
     p.prevX = p.x;
     p.prevY = p.y;
@@ -524,7 +524,7 @@ function startGame() {
   score = 0;
   combo = 0;
   bestCombo = 0;
-  lives = 3;
+  lives = currentLevel >= 3 ? 4 : 3;
   energy = 100;
   timeLeft = 60;
   objectiveProgress = 0;
@@ -564,7 +564,7 @@ function updateLevelButtons() {
     if (lvl <= maxUnlockedLevel) {
       btn.classList.remove("locked");
       btn.disabled = false;
-      const labels = { 1: "Easy • 84 BPM", 2: "Normal • 96 BPM", 3: "Hard • 112 BPM" };
+      const labels = { 1: "Easy • 84 BPM", 2: "Normal • 96 BPM", 3: "Hard • 100 BPM" };
       metaEl.textContent = labels[lvl] || "";
     } else {
       btn.classList.add("locked");
@@ -1200,7 +1200,7 @@ restartBtn.addEventListener("click", startGame);
 
 nextLevelBtn.addEventListener("click", () => {
   currentLevel += 1;
-  const bpms = [84, 96, 112, 128];
+  const bpms = [84, 96, 100, 128];
   const currentIdx = bpms.indexOf(selectedBpm);
   selectedBpm = bpms[Math.min(bpms.length - 1, currentIdx + 1)];
   startGame();
