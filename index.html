@@ -31,17 +31,59 @@
 
     <!-- Title / Start Screen -->
     <div id="startScreen" class="overlay">
-      <div class="card">
+      <div class="card menu-card" id="mainMenuCard">
         <div class="badge">DEEP SEA RHYTHM</div>
         <h1 class="game-title">ABYSSAL<br />METRONOME</h1>
-        <p class="subtitle">
-          Sync with the ocean's pulse. Press <strong>SPACE</strong> or
-          <strong>CLICK / TAP</strong> when the glowing rings align with the Nautilus core.
+        <p class="subtitle" id="selectedLevelLabel">
+          Current Depth: <strong>Twilight Zone (96 BPM)</strong>
         </p>
-        <button id="startBtn" class="btn-primary">Start Game</button>
-        <div class="controls-hint">
-          <span>Spacebar</span> • <span>Left Click</span> • <span>Tap</span>
+
+        <div class="menu-buttons">
+          <button id="startBtn" class="btn-primary">Start Game</button>
+          <button id="levelsBtn" class="btn-secondary">Level Selection</button>
+          <button id="instructionsBtn" class="btn-secondary">Instructions</button>
+          <button id="soundBtn" class="btn-secondary">🔊 Sound: ON</button>
         </div>
+      </div>
+
+      <!-- Instructions Panel -->
+      <div class="card menu-card hidden" id="instructionsCard">
+        <div class="badge">HOW TO PLAY</div>
+        <h2 class="game-title small">DIVE BRIEFING</h2>
+        <ul class="instructions-list">
+          <li>🌊 Watch the glowing sonar rings shrink toward the central <strong>Nautilus Core</strong>.</li>
+          <li>🎯 Press <strong>SPACE</strong> or <strong>CLICK / TAP</strong> when a ring aligns with the dashed target
+            circle.</li>
+          <li>✨ Hit dead-center for <strong>PERFECT!</strong> (+100) or close for <strong>GOOD!</strong> (+50) to build
+            your combo.</li>
+          <li>❤️ You have <strong>3 Lives</strong>. Missing a ring costs a life!</li>
+        </ul>
+        <button id="closeInstructionsBtn" class="btn-primary">Back to Menu</button>
+      </div>
+
+      <!-- Level Selection Panel -->
+      <div class="card menu-card hidden" id="levelsCard">
+        <div class="badge">CHOOSE DEPTH</div>
+        <h2 class="game-title small">LEVEL SELECT</h2>
+        <div class="level-grid">
+          <button class="level-btn" data-bpm="84" data-name="Sunlit Shallows">
+            <span class="level-name">Sunlit Shallows</span>
+            <span class="level-meta">Easy • 84 BPM</span>
+          </button>
+          <button class="level-btn active" data-bpm="96" data-name="Twilight Zone">
+            <span class="level-name">Twilight Zone</span>
+            <span class="level-meta">Normal • 96 BPM</span>
+          </button>
+          <button class="level-btn" data-bpm="112" data-name="Abyssal Trench">
+            <span class="level-name">Abyssal Trench</span>
+            <span class="level-meta">Hard • 112 BPM</span>
+          </button>
+          <button class="level-btn" data-bpm="128" data-name="Hadal Pulse">
+            <span class="level-name">Hadal Pulse</span>
+            <span class="level-meta">Expert • 128 BPM</span>
+          </button>
+        </div>
+        <button id="closeLevelsBtn" class="btn-primary">Back to Menu</button>
       </div>
     </div>
 

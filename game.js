@@ -12,6 +12,16 @@ const gameOverScreen = document.getElementById("gameOverScreen");
 const hud = document.getElementById("hud");
 const startBtn = document.getElementById("startBtn");
 const restartBtn = document.getElementById("restartBtn");
+const mainMenuCard = document.getElementById("mainMenuCard");
+const instructionsCard = document.getElementById("instructionsCard");
+const levelsCard = document.getElementById("levelsCard");
+const instructionsBtn = document.getElementById("instructionsBtn");
+const closeInstructionsBtn = document.getElementById("closeInstructionsBtn");
+const levelsBtn = document.getElementById("levelsBtn");
+const closeLevelsBtn = document.getElementById("closeLevelsBtn");
+const soundBtn = document.getElementById("soundBtn");
+const selectedLevelLabel = document.getElementById("selectedLevelLabel");
+const levelBtns = document.querySelectorAll(".level-btn");
 
 const scoreValueEl = document.getElementById("scoreValue");
 const comboValueEl = document.getElementById("comboValue");
@@ -33,10 +43,12 @@ let lives = 3;
 
 // Timing & Metronome
 let lastTime = 0;
-let bpm = 96;
+let selectedBpm = 96;
+let bpm = selectedBpm;
 let beatInterval = 60 / bpm; // seconds per beat
 let beatTimer = 0;
 let corePulse = 0; // 0 to 1 visual pulse
+let soundEnabled = true;
 
 // Entities
 let rings = [];
@@ -54,6 +66,7 @@ const HIT_WINDOW = 22; // Forgiving window for beginners
 let audioCtx = null;
 
 function playTone(freq, duration, type = "sine", volume = 0.08) {
+  if (!soundEnabled) return;
   try {
     if (!audioCtx) {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -194,7 +207,7 @@ function startGame() {
   combo = 0;
   bestCombo = 0;
   lives = 3;
-  bpm = 96;
+  bpm = selectedBpm;
   beatInterval = 60 / bpm;
   beatTimer = 0;
   rings = [];
@@ -467,6 +480,46 @@ function loop(timestamp) {
 // Start & Restart Buttons
 startBtn.addEventListener("click", startGame);
 restartBtn.addEventListener("click", startGame);
+
+// Menu Navigation & Sound Toggle
+instructionsBtn.addEventListener("click", () => {
+  mainMenuCard.classList.add("hidden");
+  instructionsCard.classList.remove("hidden");
+});
+
+closeInstructionsBtn.addEventListener("click", () => {
+  instructionsCard.classList.add("hidden");
+  mainMenuCard.classList.remove("hidden");
+});
+
+levelsBtn.addEventListener("click", () => {
+  mainMenuCard.classList.add("hidden");
+  levelsCard.classList.remove("hidden");
+});
+
+closeLevelsBtn.addEventListener("click", () => {
+  levelsCard.classList.add("hidden");
+  mainMenuCard.classList.remove("hidden");
+});
+
+levelBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    levelBtns.forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    selectedBpm = Number(btn.dataset.bpm);
+    const levelName = btn.dataset.name;
+    selectedLevelLabel.innerHTML = `Current Depth: <strong>${levelName} (${selectedBpm} BPM)</strong>`;
+    playTone(520, 0.08, "sine", 0.05);
+  });
+});
+
+soundBtn.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  soundBtn.textContent = soundEnabled ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+  if (soundEnabled) {
+    playTone(600, 0.08, "sine", 0.05);
+  }
+});
 
 // Keyboard & Pointer Input
 window.addEventListener("keydown", (e) => {
