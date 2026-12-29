@@ -69,7 +69,8 @@ const player = {
   vy: 0,
   radius: 20,
   facing: 1, // 1 = right, -1 = left
-  swimCycle: 0
+  swimCycle: 0,
+  onGround: false
 };
 const keys = {};
 
@@ -520,36 +521,55 @@ function handleBeatInput() {
 }
 
 function updatePlayer(dt) {
-  const accel = 950;
-  const drag = 4.5;
+  const moveAccel = 1400;
+  const dragX = 6.5;
+  const gravity = 460; // gentle underwater gravity
+  const jumpForce = -340;
 
   let ax = 0;
-  let ay = 0;
   if (keys["ArrowLeft"] || keys["KeyA"]) ax -= 1;
   if (keys["ArrowRight"] || keys["KeyD"]) ax += 1;
-  if (keys["ArrowUp"] || keys["KeyW"]) ay -= 1;
-  if (keys["ArrowDown"] || keys["KeyS"]) ay += 1;
 
-  if (ax !== 0 && ay !== 0) {
-    const inv = 1 / Math.SQRT2;
-    ax *= inv;
-    ay *= inv;
-  }
-
-  player.vx += ax * accel * dt;
-  player.vy += ay * accel * dt;
-
-  // Water resistance damping
-  player.vx -= player.vx * drag * dt;
-  player.vy -= player.vy * drag * dt;
-
+  player.vx += ax * moveAccel * dt;
+  player.vx -= player.vx * dragX * dt;
   player.x += player.vx * dt;
+
+  // Apply gentle underwater gravity
+  player.vy += gravity * dt;
   player.y += player.vy * dt;
 
-  // Keep player inside the screen
-  const pad = 32;
+  player.onGround = false;
+
+  // Land on underwater platforms
+  for (const p of platforms) {
+    if (
+      player.vy >= 0 &&
+      player.x >= p.x - 10 &&
+      player.x <= p.x + p.w + 10 &&
+      player.y + player.radius >= p.y &&
+      player.y + player.radius <= p.y + p.h + 12
+    ) {
+      player.y = p.y - player.radius;
+      player.vy = 0;
+      player.onGround = true;
+    }
+  }
+
+  // Land on seafloor
+  const floorY = height - 24;
+  if (player.y + player.radius >= floorY) {
+    player.y = floorY - player.radius;
+    player.vy = 0;
+    player.onGround = true;
+  }
+
+  // Keep player inside horizontal & top bounds
+  const pad = 28;
   player.x = Math.max(pad, Math.min(width - pad, player.x));
-  player.y = Math.max(pad, Math.min(height - pad, player.y));
+  if (player.y < pad) {
+    player.y = pad;
+    player.vy = Math.max(0, player.vy);
+  }
 
   if (Math.abs(player.vx) > 8) {
     player.facing = player.vx > 0 ? 1 : -1;
@@ -557,6 +577,45 @@ function updatePlayer(dt) {
 
   const speed = Math.hypot(player.vx, player.vy);
   player.swimCycle += dt * (3 + speed * 0.035);
+}
+
+function jumpPlayer() {
+  if (gameState !== "PLAYING") return;
+  // Allow jumping from ground or swimming upward anytime underwater
+  player.vy = -340;
+  player.onGround = false;
+  spawnParticles(player.x, player.y + 14, "#7fdbff", 6);
+  playTone(360, 0.07, "sine", 0.04);
+}
+
+function interactWithObjects() {
+  if (gameState !== "PLAYING") return;
+
+  // Check nearby hydrothermal vents
+  for (const v of vents) {
+    const dist = Math.hypot(player.x - v.x, player.y - (height - v.h));
+    if (dist < 85) {
+      player.vy = -420; // Vent geyser boost!
+      score += 25;
+      updateHUD();
+      spawnParticles(v.x, height - v.h, "#00d2d3", 16);
+      feedbackTexts.push({
+        text: "VENT BOOST! +25",
+        color: "#00d2d3",
+        x: player.x,
+        y: player.y - 30,
+        life: 0.75
+      });
+      playTone(580, 0.12, "triangle", 0.06);
+      return;
+    }
+  }
+
+  // Check nearby Nautilus Core
+  const coreDist = Math.hypot(player.x - centerX, player.y - centerY);
+  if (coreDist < TARGET_RADIUS + 40) {
+    handleBeatInput();
+  }
 }
 
 function drawPlayer(timeSec) {
@@ -812,11 +871,16 @@ soundBtn.addEventListener("click", () => {
 // Keyboard & Pointer Input
 window.addEventListener("keydown", (e) => {
   keys[e.code] = true;
-  if (e.code === "Space" || e.code === "Enter") {
-    if (gameState === "PLAYING") {
-      e.preventDefault();
-      handleBeatInput();
-    }
+  if (gameState !== "PLAYING") return;
+
+  if (e.code === "ArrowUp" || e.code === "KeyW") {
+    e.preventDefault();
+    if (!e.repeat) jumpPlayer();
+  } else if (e.code === "KeyE" || e.code === "KeyF") {
+    if (!e.repeat) interactWithObjects();
+  } else if (e.code === "Space" || e.code === "Enter") {
+    e.preventDefault();
+    if (!e.repeat) handleBeatInput();
   }
 });
 
