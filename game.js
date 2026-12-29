@@ -162,13 +162,19 @@ function initBackground() {
     });
   }
 
-  // Underwater rock platforms / ledges on the trench walls
+  // Moving underwater rock platforms with varied speeds & timing patterns
   platforms = [
-    { x: width * 0.06, y: height * 0.62, w: 130, h: 22 },
-    { x: width * 0.82, y: height * 0.56, w: 140, h: 22 },
-    { x: width * 0.12, y: height * 0.36, w: 95, h: 18 },
-    { x: width * 0.78, y: height * 0.32, w: 105, h: 18 }
+    { baseX: width * 0.1, baseY: height * 0.64, x: 0, y: 0, prevX: 0, prevY: 0, w: 130, h: 22, dx: 55, dy: 0, speed: 1.4, phase: 0 },
+    { baseX: width * 0.78, baseY: height * 0.58, x: 0, y: 0, prevX: 0, prevY: 0, w: 140, h: 22, dx: -65, dy: 0, speed: 1.9, phase: Math.PI * 0.5 },
+    { baseX: width * 0.16, baseY: height * 0.36, x: 0, y: 0, prevX: 0, prevY: 0, w: 105, h: 18, dx: 0, dy: 38, speed: 1.2, phase: Math.PI },
+    { baseX: width * 0.74, baseY: height * 0.32, x: 0, y: 0, prevX: 0, prevY: 0, w: 110, h: 18, dx: 40, dy: 24, speed: 2.2, phase: Math.PI * 1.3 }
   ];
+  for (const p of platforms) {
+    p.x = p.baseX;
+    p.y = p.baseY;
+    p.prevX = p.x;
+    p.prevY = p.y;
+  }
 
   // Seafloor rocks
   rocks = [];
@@ -209,6 +215,15 @@ function initBackground() {
 }
 
 function updateBackground(dt) {
+  const t = performance.now() * 0.001;
+  for (const p of platforms) {
+    p.prevX = p.x;
+    p.prevY = p.y;
+    const wave = Math.sin(t * p.speed + p.phase);
+    p.x = p.baseX + wave * p.dx;
+    p.y = p.baseY + wave * p.dy;
+  }
+
   for (const b of bubbles) {
     b.y -= b.speed * dt;
     b.wobble += dt * 2;
@@ -567,6 +582,8 @@ function updatePlayer(dt) {
       player.y = p.y - player.radius;
       player.vy = 0;
       player.onGround = true;
+      // Carry player along with the moving platform
+      player.x += p.x - p.prevX;
     }
   }
 
