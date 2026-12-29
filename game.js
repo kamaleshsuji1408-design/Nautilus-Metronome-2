@@ -110,8 +110,65 @@ const CORE_RADIUS = 38;
 const TARGET_RADIUS = 72;
 const HIT_WINDOW = 22; // Forgiving window for beginners
 
-// Optional Web Audio API synth for soft underwater metronome ticks
+// Optional Web Audio API synth for soft underwater metronome ticks & ambient music
 let audioCtx = null;
+let ambientOsc1 = null;
+let ambientOsc2 = null;
+let ambientGain = null;
+
+function startAmbientMusic() {
+  if (!soundEnabled || ambientOsc1) return;
+  try {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    ambientGain = audioCtx.createGain();
+    ambientGain.gain.setValueAtTime(0.025, audioCtx.currentTime);
+    ambientGain.connect(audioCtx.destination);
+
+    ambientOsc1 = audioCtx.createOscillator();
+    ambientOsc1.type = "sine";
+    ambientOsc1.frequency.setValueAtTime(110, audioCtx.currentTime); // Deep A2 pad
+    ambientOsc1.connect(ambientGain);
+    ambientOsc1.start();
+
+    ambientOsc2 = audioCtx.createOscillator();
+    ambientOsc2.type = "triangle";
+    ambientOsc2.frequency.setValueAtTime(164.81, audioCtx.currentTime); // Soft E3 fifth
+    ambientOsc2.connect(ambientGain);
+    ambientOsc2.start();
+  } catch {
+    // Ignore audio errors
+  }
+}
+
+function stopAmbientMusic() {
+  try {
+    if (ambientOsc1) {
+      ambientOsc1.stop();
+      ambientOsc1.disconnect();
+      ambientOsc1 = null;
+    }
+    if (ambientOsc2) {
+      ambientOsc2.stop();
+      ambientOsc2.disconnect();
+      ambientOsc2 = null;
+    }
+    if (ambientGain) {
+      ambientGain.disconnect();
+      ambientGain = null;
+    }
+  } catch {
+    // Ignore audio errors
+  }
+}
+
+function playButtonSound() {
+  playTone(620, 0.06, "sine", 0.05);
+}
 
 function playTone(freq, duration, type = "sine", volume = 0.08) {
   if (!soundEnabled) return;
@@ -490,6 +547,7 @@ function startGame() {
 
   gameState = "PLAYING";
   spawnRing();
+  startAmbientMusic();
   playTone(440, 0.12, "sine", 0.06);
 }
 
@@ -527,7 +585,8 @@ function completeLevel() {
   levelCompleteScreen.classList.remove("hidden");
   playTone(523, 0.12, "sine", 0.08);
   setTimeout(() => playTone(659, 0.14, "sine", 0.08), 110);
-  setTimeout(() => playTone(784, 0.22, "sine", 0.09), 220);
+  setTimeout(() => playTone(784, 0.18, "sine", 0.09), 220);
+  setTimeout(() => playTone(1046, 0.28, "sine", 0.09), 340);
 }
 
 function endGame() {
@@ -1147,21 +1206,25 @@ menuFromCompleteBtn.addEventListener("click", () => {
 
 // Menu Navigation & Sound Toggle
 instructionsBtn.addEventListener("click", () => {
+  playButtonSound();
   mainMenuCard.classList.add("hidden");
   instructionsCard.classList.remove("hidden");
 });
 
 closeInstructionsBtn.addEventListener("click", () => {
+  playButtonSound();
   instructionsCard.classList.add("hidden");
   mainMenuCard.classList.remove("hidden");
 });
 
 levelsBtn.addEventListener("click", () => {
+  playButtonSound();
   mainMenuCard.classList.add("hidden");
   levelsCard.classList.remove("hidden");
 });
 
 closeLevelsBtn.addEventListener("click", () => {
+  playButtonSound();
   levelsCard.classList.add("hidden");
   mainMenuCard.classList.remove("hidden");
 });
@@ -1185,6 +1248,9 @@ soundBtn.addEventListener("click", () => {
   soundBtn.textContent = soundEnabled ? "🔊 Sound: ON" : "🔇 Sound: OFF";
   if (soundEnabled) {
     playTone(600, 0.08, "sine", 0.05);
+    if (gameState === "PLAYING") startAmbientMusic();
+  } else {
+    stopAmbientMusic();
   }
 });
 
