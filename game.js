@@ -512,12 +512,17 @@ function updateLevelButtons() {
 
 function completeLevel() {
   gameState = "LEVEL_COMPLETE";
+  const timeBonus = Math.ceil(timeLeft) * 15;
+  const energyBonus = Math.ceil(energy) * 5;
+  const livesBonus = lives * 100;
+  score += timeBonus + energyBonus + livesBonus;
+
   if (currentLevel < 3) {
     maxUnlockedLevel = Math.max(maxUnlockedLevel, currentLevel + 1);
     updateLevelButtons();
   }
   hud.classList.add("hidden");
-  completeScoreEl.textContent = score;
+  completeScoreEl.textContent = `${score} (+${timeBonus + energyBonus + livesBonus} bonus)`;
   completeTimeEl.textContent = `${Math.ceil(timeLeft)}s`;
   levelCompleteScreen.classList.remove("hidden");
   playTone(523, 0.12, "sine", 0.08);
